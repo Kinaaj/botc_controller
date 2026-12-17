@@ -1,6 +1,7 @@
 import asyncio
 import os
 import random
+import time
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 import pygame
@@ -28,14 +29,27 @@ class AudioManager:
             os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
             pygame.display.init()
 
-        # Inicializace zvukového modulu (pokud už nebyl inicializován)
+        # Inicializace zvukového modulu (s opakovaným pokusem při startu systému, např. čekání na PipeWire/ALSA)
         if not pygame.mixer.get_init():
-            try:
-                # Parametry: (frequency, size, channels, buffer)
-                # Větší buffer (2048) pomáhá předcházet zasekávání zvuku na RPi
-                pygame.mixer.init(44100, -16, 2, 2048)
-            except pygame.error as e:
-                print(f"[Audio] CHYBA při inicializaci zvuku: {e}")
+            last_error = None
+            for attempt in range(1, 6):
+                try:
+                    # Parametry: (frequency, size, channels, buffer)
+                    # Větší buffer (2048) pomáhá předcházet zasekávání zvuku na RPi
+                    pygame.mixer.init(44100, -16, 2, 2048)
+                    last_error = None
+                    break
+                except pygame.error as e:
+                    last_error = e
+                    print(
+                        f"[Audio] CHYBA při inicializaci zvuku (pokus {attempt}/5): {e} "
+                        f"-> zkusím znovu za 2 s..."
+                    )
+                    time.sleep(2)
+            if not pygame.mixer.get_init():
+                raise RuntimeError(
+                    f"Nepodařilo se inicializovat pygame.mixer ani po 5 pokusech: {last_error}"
+                )
 
         # Rezervace kanálů (24 kanálů, aby se při vrstvení scénářů a fade-outech nikdy nevyčerpaly)
         self._num_channels = 24

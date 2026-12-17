@@ -260,7 +260,15 @@ class InputManager:
             )
             print("[Input] Naslouchám... Stiskni 'Q' pro ukončení.")
 
+            grabbed = False
             try:
+                try:
+                    keyboard.grab()
+                    grabbed = True
+                    print("[Input] Exkluzivní převzetí klávesnice aktivní (stisky nejdou do plochy/terminálu).")
+                except OSError as e:
+                    print(f"[Input] VAROVÁNÍ: Nepodařilo se exkluzivně převzít klávesnici ({e}), pokračuji bez grab().")
+
                 # Asynchronní čtení událostí z kernelu
                 async for event in keyboard.async_read_loop():
                     if not self.running:
@@ -290,6 +298,12 @@ class InputManager:
             except Exception as e:
                 print(f"[Input] Neočekávaná chyba: {e}")
                 await asyncio.sleep(2)
+            finally:
+                if grabbed:
+                    try:
+                        keyboard.ungrab()
+                    except OSError:
+                        pass
 
     async def _start_listening_pynput(self):
         """

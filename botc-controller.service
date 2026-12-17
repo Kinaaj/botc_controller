@@ -18,7 +18,8 @@ WorkingDirectory=/home/pi/botc_controller/src
 # 4. Cesta k Pythonu (pokud používáš venv, nech .venv/bin/python; jinak změň na /usr/bin/python3)
 ExecStart=/home/pi/botc_controller/.venv/bin/python /home/pi/botc_controller/src/main.py
 
-# Headless režim pro Pygame + okamžité vypisování logů do journalctl
+# Headless režim pro Pygame + přístup k PipeWire/PulseAudio na Desktop RPi OS (UID 1000 ověř přes `id -u`)
+Environment="XDG_RUNTIME_DIR=/run/user/1000"
 Environment="SDL_VIDEODRIVER=dummy"
 Environment="PYTHONUNBUFFERED=1"
 
