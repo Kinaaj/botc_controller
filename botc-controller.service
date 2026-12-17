@@ -1,0 +1,30 @@
+[Unit]
+Description=Blood on the Clocktower Controller (Yeelight + Audio + Keypad)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# UPRAV PODLE SVÉHO RASPBERRY PI:
+# 1. Uživatelské jméno na RPi (zjistíš příkazem: whoami)
+User=pi
+# 2. Přístup ke klávesnici (/dev/input) a zvuku (ALSA)
+SupplementaryGroups=input audio
+
+# 3. Cesta do složky `src/` (DŮLEŽITÉ: main.py načítá config.yaml z aktuální složky!)
+WorkingDirectory=/home/pi/botc_controller/src
+
+# 4. Cesta k Pythonu (pokud používáš venv, nech .venv/bin/python; jinak změň na /usr/bin/python3)
+ExecStart=/home/pi/botc_controller/.venv/bin/python /home/pi/botc_controller/src/main.py
+
+# Headless režim pro Pygame + okamžité vypisování logů do journalctl
+Environment="SDL_VIDEODRIVER=dummy"
+Environment="PYTHONUNBUFFERED=1"
+
+# Automatický restart při pádu (např. krátký výpadek Wi-Fi při startu)
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
