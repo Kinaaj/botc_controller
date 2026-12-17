@@ -54,8 +54,8 @@
             "trigger_effect_scream_man"
         ],
         "kp6": [
-            "Female",
-            "trigger_effect_scream_woman"
+            "Scénář: Rubínová Hráz",
+            "trigger_scenario:rubinova_hraze"
         ],
         "backspace": [
             "Clocks",

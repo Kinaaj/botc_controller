@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rubínová Hráz</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 13mm 15mm 14mm 15mm;
+    }
+
+    :root {
+      --font-size: 11.5pt;
+      --line-height: 1.48;
+      --text-color: #161616;
+      --muted-color: #555555;
+      --border-color: #d8d4cc;
+      --key-bg: #181818;
+      --key-fg: #ffffff;
+      --key-border: #000000;
+      --key-shadow: #4a4a4a;
+    }
+
+    body.light-keys {
+      --key-bg: #f4f4f4;
+      --key-fg: #111111;
+      --key-border: #222222;
+      --key-shadow: #222222;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #eceae4;
+      color: var(--text-color);
+      font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Horní lišta jen na obrazovce (při tisku zmizí) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 22px;
+      background: #1f2328;
+      color: #f5f5f5;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .summary-empty {
+      color: #b0b8c0;
+      font-style: italic;
+    }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      padding: 7px 13px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary {
+      background: #c62828;
+      border-color: #b71c1c;
+    }
+
+    .btn-primary:hover {
+      background: #d32f2f;
+    }
+
+    /* A4 stránka */
+    .page {
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 20px auto 32px auto;
+      padding: 13mm 15mm 14mm 15mm;
+      background: #ffffff;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
+    }
+
+    h1, h2, h3, h4 {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #111111;
+      line-height: 1.22;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    h1 {
+      font-size: 17pt;
+      margin: 0 0 10pt 0;
+      padding-bottom: 4pt;
+      border-bottom: 2px solid #222222;
+    }
+
+    h2 {
+      font-size: 13pt;
+      margin: 13pt 0 6pt 0;
+      padding-bottom: 2pt;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h3 {
+      font-size: 11.5pt;
+      margin: 10pt 0 4pt 0;
+      color: #333333;
+    }
+
+    p {
+      margin: 0 0 7.5pt 0;
+      orphans: 3;
+      widows: 3;
+    }
+
+    ul {
+      margin: 0 0 8pt 0;
+      padding-left: 18pt;
+    }
+
+    li {
+      margin-bottom: 3.5pt;
+    }
+
+    blockquote {
+      margin: 12pt 0;
+      padding: 6pt 12pt;
+      border-left: 3px solid #888888;
+      color: #333333;
+      font-style: italic;
+      background: #faf9f6;
+    }
+
+    hr {
+      border: 0;
+      border-top: 1px solid var(--border-color);
+      margin: 16pt 0;
+    }
+
+    /* Ikona klávesy (výrazná i v přítmí u luceren) */
+    kbd.keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.55em;
+      height: 1.45em;
+      padding: 0 0.42em;
+      margin: 0 0.18em;
+      vertical-align: 0.06em;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.82em;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      color: var(--key-fg);
+      background: var(--key-bg);
+      border: 1.5px solid var(--key-border);
+      border-bottom-width: 3px;
+      border-radius: 5px;
+      box-shadow: 0 1px 0 var(--key-shadow);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    kbd.keycap.small {
+      font-size: 12px;
+      min-width: 1.4em;
+      height: 1.4em;
+      border-bottom-width: 2px;
+      background: #111111;
+      color: #ffffff;
+      border-color: #ffffff;
+      box-shadow: none;
+    }
+
+    kbd.keycap-generic {
+      min-width: 1.7em;
+      padding: 0 0.35em;
+    }
+
+    .keycap-icon {
+      width: 0.78em;
+      height: 0.78em;
+      display: block;
+    }
+
+    /* Skryté poznámky <!-- ... --> (v tisku vždy neviditelné) */
+    .yaml-note,
+    .yaml-note-block {
+      display: none;
+    }
+
+    body.show-notes .yaml-note {
+      display: inline;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.72em;
+      color: #7c4d00;
+      background: #fff4d6;
+      border: 1px dashed #d8a63a;
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin: 0 4px;
+      vertical-align: 0.05em;
+    }
+
+    body.show-notes .yaml-note-block {
+      display: block;
+      margin: 6pt 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .page {
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      .yaml-note,
+      .yaml-note-block {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <strong>story.md</strong>
+      <span>|</span>
+      <span>Klávesy: <span class="summary-chip"><kbd class="keycap small keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd> × 10</span></span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn" type="button" onclick="adjustFont(-0.5)" title="Zmenšit písmo">A−</button>
+      <span id="fontSizeLabel" style="font-size: 13px; min-width: 44px; text-align: center;">11.5pt</span>
+      <button class="btn" type="button" onclick="adjustFont(0.5)" title="Zvětšit písmo">A+</button>
+      <button class="btn" type="button" onclick="document.body.classList.toggle('show-notes')">
+        Zobrazit / skrýt poznámky
+      </button>
+      <button class="btn" type="button" onclick="document.body.classList.toggle('light-keys')">
+        Tmavé / světlé klávesy
+      </button>
+      <button class="btn btn-primary" type="button" onclick="window.print()">
+        Uložit jako PDF / Tisk (Ctrl+P)
+      </button>
+    </div>
+  </div>
+
+  <main class="page">
+<div class="yaml-note-block"><span class="yaml-note" title="Skrytá poznámka (netiskne se)">JAK PSÁT PŘÍBĚH:
+- Obecná ikona klávesy (další krok scénáře): napiš [[&gt;]] nebo [[]] nebo &lt;kbd&gt;&lt;/kbd&gt; (v tisku se vykreslí jako výrazné tlačítko s ikonou ▶).
+- Vlastní popisek klávesy (např. pro blesk): napiš [[⚡]] nebo &lt;kbd&gt;⚡&lt;/kbd&gt;.
+- Skryté poznámky (zvuky a světla pro generování YAMLu): piš do HTML komentářů (stejně jako tento blok) — při tisku do PDF se vůbec nezobrazí!
+- Export do PDF: spusť `python export_story.py stories/rubinova_hraze` a v prohlížeči klikni na &quot;Uložit jako PDF / Tisk&quot;.</span></div>
+<h1>Rubínová Hráz</h1>
+<p><kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">Zvuk koní s vozem (loop); všechny lampy lehce mihotají studenou bílou</span> Je studená mlhavá noc, po celém dni cesty na voze lesem, kde i ve dne dopadalo málo slunečního světla, už pomalu padá výprava X lidí únavou. Ale konečně z té nekonečné mlhy <kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">+tekoucí voda (loop)</span> slyší tekoucí vodu a naráz <kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">2 lampy se pomalu rozsvítí do žluta</span>, tmu prorazí záblesky světel u kamenné brány, na které je erb s vyobrazeným <kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">vůz i voda pokračují; Jedna ze dvou lamp se rozsvítí na červeno</span> červeným drahokamem.</p>
+<p><kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">zastavení zvuku vozu a zvonů, voda pokračuje; všechny lampy postupně na teplou bílou naplno</span> Branný vypadá jako mladý floutek, který si spíše hledí svého, a po opravdu letmém ohledání pouští vůz do města.<br>
+<kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">zeslabení řeky, +zvuk otevření brány (1x) poté hned zvuk vozu na loop, +najede zvuk životu ve městě (loop), + úvodní hudba města (1x); všechny lampy se rozsvítí do módu &quot;večerní světlo&quot;, tedy teplá žlutá barva</span></p>
+<p>Tohle říční město se jmenuje <strong>Rubínová Hráz</strong>. Bohaté, ale velmi malé město, situované v severní části naší země. Je zde plno jehličnatých lesů a lehce kopcovité, částmi až hornaté území.</p>
+<p>Město leží na řece a i přesto, že je opravdu malé, je velmi bohaté — jsou zde krásné kamenné chodníky a kovové lampy. Převážnou část obyvatel, kteří zde už žijí po několik generací, tvoří rýžovníci, kteří rýžují drahé drahokamy, především rubíny z řeky.</p>
+<p>Výprava nových X příchozích sem přijíždí, aby hledala útočistě, či nový domov a někteří sem přišli za bohatstvím. Hned po vjetí do města zamíří do místní krčmi (Můžu přidat popis města a po kliknutí skončí zvuk města a ozve se zvuk dveří.) <kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">zastavení všech zvuků, + otevření dveří (1x), pak zvuk krčmy (loop)</span>, kde si dají pár piv, sedí u stolu a pozorují místní občany u ostatních stolů. V hlavě se jim už ani nic nehoní, skrz jejich neuvěřitelnou únavu. Proto si hned po dopití snaží domluvit u hospodského jménem Borin nocleh <kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">silné zeslabení zvuků krčmy, aby šel slyšet rozhovor</span></p>
+<p>&quot;No!?, Co vy chcete? ...cizáci.&quot; Zamumlá si pro sebe. &quot;Prosili bychom nocleh na pár dní, než si najdeme práci..&quot; &quot;Dobře, teda.. Vidím, že je vás X, tož to dělá 34 parvů za noc.&quot; &quot;Tolik? Dobrá tedy..&quot; &quot;Noo, nebo tu máme takový pokoj, levnější.. Je to hned první pokoj vedle schodiště. Všichni hosti ale říkali, že tam slyší často divné zvuky a popravdě.. nikdo v něm nebydlel déle jako 1 noc..&quot; &quot;Asi to nechte být, tady máte těch 34 parvů..&quot; <kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">+ zvuk mincí (x1), + úplné pomalé zeslabení zvuku krčmy až do 0</span></p>
+<p>I když cena je vysoká, tak to stojí za to.. Prosezené zadky z tvrdého dřevěného vozu můžou konečně zabořit do krásně měkých peřin.. A stejně jako celé město, usínají. <kbd class="keycap keycap-generic" title="Stiskni tlačítko scénáře"><svg class="keycap-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="3,1.8 10.5,6 3,10.2" fill="currentColor"/></svg></kbd><span class="yaml-note" title="Skrytá poznámka (netiskne se)">Zapnutí scény první noci</span></p>
+<p>Občané Rubínové Hráze se probouzí do dalšího pracovního dne. V krčmě se jeden z našich, možná budoucích občanů, probouzí dřív jak ostatní. Z okna je vidět, že je venku ještě zatím šero. Rozhodne se ale jít si prohlédnout město ještě za ranního klidu. Vychází z pokoje a jde trochu delší chodbou směrem ke schodům. (zde můžu pustit efekt podlahy) Ale naráz se zastaví. Těsně před schody. Periferně vidí, že dveře hned vedle schodů jsou pootevřené, na rozdíl od ostatních dveří na celé chodbě. Jen se trochu nahne, aby viděl i lépe dovnitř. Krev v žilách se mu na sekundu zastaví a na srdci ucítí ten známý pocit strachu. Na zemi vidí ležet tělo v louži krve a podle čepice, hned pozná, že to je hospodský Borin.</p>
+  </main>
+
+  <script>
+    let currentPt = 11.5;
+    function adjustFont(delta) {
+      currentPt = Math.max(8.5, Math.min(16, Math.round((currentPt + delta) * 10) / 10));
+      document.documentElement.style.setProperty('--font-size', currentPt + 'pt');
+      document.getElementById('fontSizeLabel').textContent = currentPt + 'pt';
+    }
+  </script>
+</body>
+</html>

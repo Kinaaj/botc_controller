@@ -5,6 +5,9 @@ from .AudioPaths import SFX, BGM
 from .AudioManager import AudioManager
 from .BulbGroup import BulbGroup
 from .GameState import GameState
+from .LightEffectRegistry import LightEffectRegistry
+from .ScenarioModels import DEFAULT_FADE_OUT_SECONDS, Scenario, ScenarioLoader
+from .ScenarioPlayer import ScenarioPlayer
 from .SceneRunner import SceneContext, SceneRunner
 from .BulbState import BulbStateType
 
@@ -12,22 +15,83 @@ VOLUME_STEP = 0.05
 
 
 class SceneManager:
-    def __init__(self, bulbs_config, audio_manager: AudioManager, game_state: GameState):
+    def __init__(
+        self,
+        bulbs_config,
+        audio_manager: AudioManager,
+        game_state: GameState,
+        scenarios_folder=None,
+        default_scenario_fade_out: float = DEFAULT_FADE_OUT_SECONDS,
+    ):
         self.audio = audio_manager
         self.state = game_state
         self.runner = SceneRunner()
         self.lights = BulbGroup(bulbs_config)
+        self.light_effects = LightEffectRegistry()
+        self.scenario_player = ScenarioPlayer(
+            audio_manager=self.audio,
+            lights=self.lights,
+            get_master_volume=lambda: self.state.volume,
+            light_registry=self.light_effects,
+            on_handoff_scene=self._handoff_to_scene,
+        )
+        self.scenarios: dict[str, Scenario] = {}
+        if scenarios_folder is not None:
+            loader = ScenarioLoader(
+                scenarios_dir=scenarios_folder,
+                audio_folder=self.audio.audio_folder,
+                default_fade_out=default_scenario_fade_out,
+            )
+            self.scenarios = loader.load_all()
+
         self._execution_presses = 0
         self._execution_effect_delay = 0.6
         self._lights_on = True  # Přidán výchozí stav světel
         print(f"[Scene] SceneManager připraven s {len(self.lights.bulbs)} žárovkami.")
 
-    def _start_scene(self, scene_fn, *, is_execution=False):
+    def _start_scene(self, scene_fn, *, is_execution=False, is_scenario=False):
         # Per spec: any scene other than Execution clears its press count, so a
         # stray earlier press can't carry over into an unrelated later one.
         if not is_execution:
             self._execution_presses = 0
+        if not is_scenario:
+            self.scenario_player.detach_active()
         self.runner.run(scene_fn(SceneContext()))
+
+    # --- PŘÍBĚHOVÉ SCÉNÁŘE ---
+
+    def trigger_scenario(self, scenario_id: str):
+        """
+        Spustí scénář podle jeho ID, nebo pokud už daný scénář běží,
+        posune ho na další krok (transition).
+        """
+        scenario = self.scenarios.get(scenario_id)
+        if scenario is None:
+            print(
+                f"[Scenario] VAROVÁNÍ: Scénář '{scenario_id}' nebyl nalezen. "
+                f"Dostupné scénáře: {list(self.scenarios.keys())}"
+            )
+            return
+
+        if self.scenario_player.is_active(scenario_id):
+            self.scenario_player.advance_current()
+            return
+
+        session = self.scenario_player.create_session(scenario)
+        self._start_scene(
+            lambda ctx: self.scenario_player.run_session(session, ctx),
+            is_scenario=True,
+        )
+
+    def _handoff_to_scene(self, method_name: str):
+        """Spustí vestavěnou scénu (např. trigger_scene_night) při dokončení scénáře."""
+        handler = getattr(self, method_name, None)
+        if callable(handler):
+            handler()
+        else:
+            print(
+                f"[Scenario] VAROVÁNÍ: Cílová scéna '{method_name}' neexistuje v SceneManageru."
+            )
 
     # --- HERNÍ SCÉNY ---
 
@@ -60,7 +124,7 @@ class SceneManager:
         fade_up_seconds = 2
         try:
             await self.lights.fade_off(seconds=fade_off_seconds)
-            await ctx.sleep(0.1)  # let bulbs actually go dark first
+            await ctx.sleep(fade_off_seconds + 0.3)  # nechat žárovky opravdu úplně zhasnout do tmy
             r, g, b = self.state.evil_color
             await self.lights.fade_up_to_rgb(r, g, b, seconds=fade_up_seconds)
             # 1. Pustíme ambient a random zvuk hned na začátku (tyto funkce neblokují běh programu)
@@ -178,15 +242,20 @@ class SceneManager:
         print("VOLUME +")
         self.state.volume = min(1.0, self.state.volume + VOLUME_STEP)
         self.audio.set_volume(self.state.volume)
+        self.scenario_player.update_master_volume(self.state.volume)
 
     def trigger_volume_down(self):
         print("VOLUME -")
         self.state.volume = max(0.0, self.state.volume - VOLUME_STEP)
         self.audio.set_volume(self.state.volume)
+        self.scenario_player.update_master_volume(self.state.volume)
 
     def trigger_stop_audio(self):
-        """Zastaví veškerou hudbu/sfx na jedno zavolání."""
+        """Zastaví veškerou hudbu/sfx na jedno zavolání a resetuje případný aktivní scénář."""
         print("[Audio] Zastavuji veškerou hudbu.")
+        if self.scenario_player.active_session is not None:
+            self.scenario_player.detach_active()
+            self.runner.cancel()
         self.audio.stop_all()
 
     def trigger_start(self):

@@ -21,6 +21,11 @@ audio:
   folder: "audio/"
   volume: 1.0
 
+# --- NASTAVENÍ SCÉNÁŘŮ ---
+scenarios:
+  folder: "../stories/"
+  default_fade_out: 2.0
+
 bulbs:
   normal_color:
     kelvin: 3200

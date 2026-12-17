@@ -65,8 +65,18 @@ async def main():
         or config.get('input', {}).get('device_name')
     )
 
+    scenarios_cfg = config.get('scenarios', {})
+    scenarios_folder = (CODE_PATH / scenarios_cfg.get('folder', '../stories/')).resolve()
+    default_scenario_fade_out = float(scenarios_cfg.get('default_fade_out', 2.0))
+
     audio_manager = AudioManager(audio_folder, volume=game_state.volume)
-    scene_manager = SceneManager(bulbs_config, audio_manager, game_state)
+    scene_manager = SceneManager(
+        bulbs_config,
+        audio_manager,
+        game_state,
+        scenarios_folder=scenarios_folder,
+        default_scenario_fade_out=default_scenario_fade_out,
+    )
     input_manager = InputManager(
         scene_manager,
         keyboard_select=args.keyboard_select,

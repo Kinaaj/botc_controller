@@ -1,0 +1,57 @@
+# Seznam zvuků ke stažení pro příběh: Rubínová Hráz
+#
+# JAK POUŽÍT:
+# 1. Do pole `url:` vlož YouTube odkaz pro každý zvuk, který chceš stáhnout.
+#    (Položky s prázdným `url: ""` se přeskočí, stejně jako už stažené soubory.)
+# 2. U dlouhých ambient videí můžeš volitelně odkomentovat `start:` a `end:`.
+# 3. Spusť:
+#      python download_scenario_sounds.py stories/rubinova_hraze
+# 4. Stažené zvuky se uloží přímo sem do složky `audio/`, kde si je můžeš doladit v Audacity.
+
+output_dir: "audio"
+
+sounds:
+  - file: "kone_vuz.wav"
+    description: "Krok 1 & 6 (loop) - Koně s dřevěným vozem po kamenné cestě"
+    url: "https://www.youtube.com/watch?v=cCqqwtfD84w"
+    start: "00:00:00"
+    end: "00:05:00"
+
+  - file: "tekouci_voda.wav"
+    description: "Krok 2-6 (loop) - Tekoucí řeka / šumění vody"
+    url: "https://www.youtube.com/watch?v=iObGX0oWUvs"
+    start: "00:00:00"
+    end: "00:05:00"
+
+  - file: "otevreni_brany.wav"
+    description: "Krok 6 (1x) - Otevření těžké městské brány (dřevo/železo)"
+    url: "https://www.youtube.com/watch?v=SRkI2aJdKzc"
+    start: "00:00:00"
+    end: "00:00:07"
+
+  - file: "zivot_mesto.wav"
+    description: "Krok 6 (loop) - Večerní ruch malého středověkého městečka"
+    url: "https://www.youtube.com/watch?v=Z44myVuSLe8&t=6463s"
+    start: "00:00:00"
+    end: "00:05:00"
+
+  - file: "otevreni_dveri.wav"
+    description: "Krok 7 (1x) - Otevření dřevěných dveří krčmy"
+    url: "https://www.youtube.com/watch?v=8YbmCnT2jAk"
+    start: "00:00:00"
+    end: "00:00:04"
+
+  - file: "krcma.wav"
+    description: "Krok 7-9 (loop) - Atmosféra středověké krčmy (hlasy, korbely, ruch)"
+    url: "https://www.youtube.com/watch?v=RUn1dJY6syc"
+    start: "00:24:00"
+    end: "00:32:00"
+
+  - file: "mince.wav"
+    description: "Krok 9 (1x) - Cinknutí mincí na stůl (34 parvů)"
+    url: "https://www.youtube.com/watch?v=082GiVf7-e0"
+
+  - file: "vrzani_podlahy.wav"
+    description: "Volitelný bonus (1x, ráno po 1. noci) - Vrzání dřevěné podlahy na chodbě"
+    url: "https://www.youtube.com/watch?v=Sp2xGui0BHU"
+    start: "00:00:04"

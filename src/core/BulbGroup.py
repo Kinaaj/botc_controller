@@ -12,14 +12,57 @@ class BulbGroup:
         self.bulbs = [Bulb(b["ip"], b["name"]) for b in bulbs_config]
 
     async def _broadcast(self, method_name, *args, **kwargs):
+        return await self.run_on_bulbs(self.bulbs, method_name, *args, **kwargs)
+
+    async def run_on_bulbs(self, bulbs, method_name, *args, **kwargs):
         tasks = [
             getattr(bulb, method_name)(*args, **kwargs)
-            for bulb in self.bulbs
+            for bulb in bulbs
             if hasattr(bulb, method_name)
         ]
         if tasks:
             return await asyncio.gather(*tasks)
         return []
+
+    def get_bulbs(self, selector="all"):
+        """
+        Resolves a bulb selector into a list of Bulb instances.
+        Accepts:
+          - "all" or None -> all bulbs
+          - int (0-based index) -> single bulb if in range
+          - str (bulb name, case-insensitive) -> matching bulb(s)
+          - list/tuple of ints or names -> matching bulbs in order (deduplicated)
+        """
+        if selector is None or selector == "all":
+            return list(self.bulbs)
+
+        items = selector if isinstance(selector, (list, tuple)) else [selector]
+        selected = []
+        seen = set()
+
+        for item in items:
+            if isinstance(item, int):
+                if 0 <= item < len(self.bulbs):
+                    bulb = self.bulbs[item]
+                    if id(bulb) not in seen:
+                        selected.append(bulb)
+                        seen.add(id(bulb))
+                else:
+                    print(f"[BulbGroup] VAROVÁNÍ: Neplatný index žárovky '{item}' (celkem {len(self.bulbs)}).")
+            elif isinstance(item, str):
+                if item.strip().lower() == "all":
+                    return list(self.bulbs)
+                matches = [b for b in self.bulbs if b.name.lower() == item.strip().lower()]
+                if not matches:
+                    print(f"[BulbGroup] VAROVÁNÍ: Žárovka s názvem '{item}' nebyla nalezena.")
+                for bulb in matches:
+                    if id(bulb) not in seen:
+                        selected.append(bulb)
+                        seen.add(id(bulb))
+            else:
+                print(f"[BulbGroup] VAROVÁNÍ: Nepodporovaný selektor žárovky: {item!r}")
+
+        return selected
 
     async def connect_all(self):
         # The one place reachability errors are worth surfacing: at boot, so a

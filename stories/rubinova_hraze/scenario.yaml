@@ -1,0 +1,150 @@
+# Scénář pro příběh: Rubínová Hráz (11 stisků)
+# Namapování v src/keymap.json (na libovolnou volnou klávesu):
+#   "kp1": ["Scénář: Rubínová Hráz", "trigger_scenario:rubinova_hraze"]
+#
+# Zvuky se hledají automaticky ve složce `audio/` vedle tohoto souboru
+# (a pokud tam nejsou, záložně i v globálním `src/audio/`).
+
+id: rubinova_hraze
+name: "Rubínová Hráz - Úvod"
+default_fade_out: 2.0
+on_end: stop
+
+steps:
+  - name: "1. Vůz v mlze"
+    audio:
+      - id: wagon
+        file: "kone_vuz.wav"
+        loop: true
+    lights:
+      - effect: "fog_flicker"
+        bulbs: "all"
+        min_brightness: 10
+        max_brightness: 35
+
+  - name: "2. Tekoucí voda v mlze"
+    keep_lights: true
+    audio:
+      - id: wagon
+        action: keep_playing
+      - id: water
+        file: "tekouci_voda.wav"
+        loop: true
+        fade_in: 2.0
+        volume: 0.7
+
+  - name: "3. Světla brány"
+    audio:
+      - id: wagon
+        action: keep_playing
+      - id: water
+        action: keep_playing
+    lights:
+      - effect: "temperature"
+        bulbs: [0, 1]
+        kelvin: 2700
+        brightness: 80
+        seconds: 3.0
+
+  - name: "4. Erb s červeným drahokamem"
+    keep_lights: true
+    audio:
+      - id: wagon
+        action: keep_playing
+      - id: water
+        action: keep_playing
+      - id: bells
+        action: keep_playing
+    lights:
+      - effect: "rgb"
+        bulbs: [1]
+        r: 255
+        g: 0
+        b: 0
+        brightness: 90
+        seconds: 1.5
+
+  - name: "5. Prohlídka u branného"
+    audio:
+      # wagon a bells zde nejsou -> automaticky se vypnou s fade_out (2.0 s)
+      - id: water
+        action: keep_playing
+    lights:
+      - effect: "temperature"
+        bulbs: "all"
+        kelvin: 3200
+        brightness: 100
+        seconds: 3.0
+        stagger: 0.5         # postupné rozsvícení luceren dokola po 0.5 s
+
+  - name: "6. Otevření brány a vjezd do Rubínové Hráze"
+    audio:
+      - id: water
+        action: keep_playing
+        volume: 0.35
+        fade_in: 1.5
+      - id: gate
+        file: "otevreni_brany.wav"
+      - id: wagon
+        file: "kone_vuz.wav"
+        loop: true
+        delay: 1.5
+        fade_in: 1.0
+        volume: 0.6
+      - id: city
+        file: "zivot_mesto.wav"
+        loop: true
+        delay: 1.5
+        fade_in: 2.5
+        volume: 0.7
+    lights:
+      - effect: "temperature"
+        bulbs: "all"
+        kelvin: 2700
+        brightness: 100
+        seconds: 3.0
+
+  - name: "7. Vstup do krčmy"
+    keep_lights: true
+    # Tip: pro atmosféru svíček/krbu v krčmě můžeš odkomentovat:
+    # lights:
+    #   - effect: "candle"
+    #     bulbs: "all"
+    audio:
+      # všechny předchozí zvuky (voda, vůz, město, hudba) se automaticky vypnou s fade_out (2.0 s)
+      - id: door
+        file: "otevreni_dveri.wav"
+      - id: tavern
+        file: "krcma.wav"
+        loop: true
+        delay: 1.0
+        fade_in: 1.5
+        volume: 0.85
+
+  - name: "8. Rozhovor s hospodským Borinem"
+    keep_lights: true
+    audio:
+      - id: tavern
+        action: keep_playing
+        volume: 0.2
+        fade_in: 1.5
+
+  - name: "9. Placení mincemi"
+    keep_lights: true
+    audio:
+      - id: tavern
+        action: keep_playing
+      - id: coins
+        file: "mince.wav"
+
+  - name: "10. Usínání a ztichnutí krčmy"
+    keep_lights: true
+    audio:
+      # mince (pokud ještě dohrávají) se automaticky vypnou a krčma plynule dozněje do ticha
+      - id: tavern
+        action: stop
+        fade_out: 3.5
+
+  - name: "11. Přechod do první noci"
+    scene: night
+    fade_out: 2.0

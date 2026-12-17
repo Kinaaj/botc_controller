@@ -107,12 +107,28 @@ class InputManager:
     def _validate_bindings(self):
         # Catches a typo'd or renamed trigger_* method at startup instead of
         # the first time someone happens to press that key.
-        method_names = {name for _, name in self.SCENE_KEYS.values()}
-        method_names |= set(self.MODIFIER_KEYS.values())
-        missing = sorted(name for name in method_names if not hasattr(self.scene_manager, name))
+        missing = []
+        raw_names = {name for _, name in self.SCENE_KEYS.values()}
+        raw_names |= set(self.MODIFIER_KEYS.values())
+
+        for name in sorted(raw_names):
+            if name.startswith("trigger_scenario:"):
+                if not hasattr(self.scene_manager, "trigger_scenario"):
+                    missing.append("trigger_scenario")
+                    continue
+                scenario_id = name.split(":", 1)[1].strip()
+                loaded = getattr(self.scene_manager, "scenarios", {})
+                if scenario_id not in loaded:
+                    print(
+                        f"[Input] VAROVÁNÍ: Klávesa odkazuje na scénář '{scenario_id}', "
+                        f"který nebyl nalezen (dostupné: {list(loaded.keys())})."
+                    )
+            elif not hasattr(self.scene_manager, name):
+                missing.append(name)
+
         if missing:
             raise AttributeError(
-                f"SceneManager is missing methods referenced in the key table: {missing}"
+                f"SceneManager is missing methods referenced in the key table: {sorted(set(missing))}"
             )
 
     @staticmethod
@@ -317,7 +333,11 @@ class InputManager:
         if key in self.SCENE_KEYS:
             label, method_name = self.SCENE_KEYS[key]
             print(f"[Input] Stisknuto '{key}' -> {label}")
-            getattr(self.scene_manager, method_name)()
+            if method_name.startswith("trigger_scenario:"):
+                scenario_id = method_name.split(":", 1)[1].strip()
+                self.scene_manager.trigger_scenario(scenario_id)
+            else:
+                getattr(self.scene_manager, method_name)()
 
         elif key in self.MODIFIER_KEYS:
             getattr(self.scene_manager, self.MODIFIER_KEYS[key])()

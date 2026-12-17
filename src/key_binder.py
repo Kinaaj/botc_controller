@@ -3,6 +3,7 @@ from evdev import ecodes
 import sys
 import json
 from pathlib import Path
+import yaml
 
 SCENE_ACTIONS = [
     ("Aktivuji NOC", "trigger_scene_night"),
@@ -18,7 +19,6 @@ SCENE_ACTIONS = [
     ("STOP zvuku", "trigger_stop_audio"),
     ("Jail", "trigger_effect_jail"),
     ("Man", "trigger_effect_scream_man"),
-    ("Female", "trigger_effect_scream_woman"),
     ("Clocks", "trigger_effect_clocks"),
     ("Demon", "trigger_effect_demon")
 ]
@@ -91,7 +91,7 @@ def get_keypad():
         print("Invalid choice.")
         sys.exit(1)
 
-def wait_for_key(device, used_keys):
+def wait_for_key(device, used_keys, allow_overwrite=False):
     for event in device.read_loop():
         if event.type == ecodes.EV_KEY and event.value == 1:
             key_name = evdev.ecodes.KEY.get(event.code, "UNKNOWN")
@@ -100,7 +100,7 @@ def wait_for_key(device, used_keys):
             
             dict_key = key_name.replace("KEY_", "").lower()
             
-            if dict_key in used_keys:
+            if dict_key in used_keys and not allow_overwrite:
                 print(f"  [!] Key '{dict_key}' is already bound! Please press a different key.")
                 continue
                 
@@ -131,6 +131,52 @@ def main():
         bound_modifiers[key] = method
         used_keys.add(key)
         print(f"  -> Bound to '{key}'\n")
+
+    # Optional: bind storytelling scenarios found in stories/<id>/scenario.yaml (or src/scenarios/)
+    repo_root = Path(__file__).resolve().parent.parent
+    scenarios_dir = repo_root / "stories"
+    if not scenarios_dir.is_dir():
+        scenarios_dir = Path(__file__).resolve().parent / "scenarios"
+    if scenarios_dir.is_dir():
+        scenario_entries = []
+        for entry in sorted(scenarios_dir.iterdir()):
+            if entry.is_dir():
+                for name in ("scenario.yaml", "scenario.yml"):
+                    cand = entry / name
+                    if cand.is_file():
+                        scenario_entries.append((cand, entry.name))
+                        break
+            elif entry.is_file() and entry.suffix.lower() in {".yaml", ".yml"}:
+                if not entry.stem.endswith("_sounds") and entry.name.lower() not in {"sounds.yaml", "sounds.yml"}:
+                    scenario_entries.append((entry, entry.stem))
+
+        if scenario_entries:
+            ans = input("Chceš namapovat i scénáře ze složky stories/? [y/N]: ").strip().lower()
+            if ans in {"y", "yes", "a", "ano"}:
+                print("\n=== BINDING SCENARIOS ===")
+                for sf, default_id in scenario_entries:
+                    try:
+                        with open(sf, "r", encoding="utf-8") as f:
+                            sdata = yaml.safe_load(f) or {}
+                        sid = str(sdata.get("id") or default_id)
+                        sname = str(sdata.get("name") or sid)
+                    except Exception:
+                        sid = default_id
+                        sname = default_id
+                    bind_this = input(f"Namapovat scénář '{sname}' ({sid})? [Y/n]: ").strip().lower()
+                    if bind_this in {"n", "no", "ne"}:
+                        continue
+                    method = f"trigger_scenario:{sid}"
+                    label = f"Scénář: {sname}"
+                    print(f"Press key for: {label} ({method}) [lze i přepsat již použitou klávesu]")
+                    key = wait_for_key(device, used_keys, allow_overwrite=True)
+                    if key in bound_scenes:
+                        print(f"  -> Přepisuji původní akci '{bound_scenes[key][0]}' na klávese '{key}'")
+                    elif key in bound_modifiers:
+                        print(f"  -> Přepisuji původní modifier '{bound_modifiers.pop(key)}' na klávese '{key}'")
+                    bound_scenes[key] = [label, method]
+                    used_keys.add(key)
+                    print(f"  -> Bound to '{key}'\n")
 
     # Save to JSON file
     config = {

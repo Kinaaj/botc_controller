@@ -18,6 +18,13 @@ class SceneRunner:
 
         self._active = asyncio.create_task(_runner())
 
+    def cancel(self):
+        """Cancels the currently active scene task, if any."""
+        old = self._active
+        self._active = None
+        if old is not None and not old.done():
+            old.cancel()
+
 
 class SceneContext:
     async def sleep(self, seconds):

@@ -37,14 +37,16 @@ class AudioManager:
             except pygame.error as e:
                 print(f"[Audio] CHYBA při inicializaci zvuku: {e}")
 
-        # Rezervace kanálů
-        pygame.mixer.set_num_channels(8)
+        # Rezervace kanálů (24 kanálů, aby se při vrstvení scénářů a fade-outech nikdy nevyčerpaly)
+        self._num_channels = 24
+        pygame.mixer.set_num_channels(self._num_channels)
         self.sequence_channel = pygame.mixer.Channel(
             0
         )  # Kanál 0: Pro úvodní SFX sekvence (gong, atd.)
         self.ambient_channel = pygame.mixer.Channel(
             7
         )  # Kanál 7: Vyhrazeno pro hodinový šum (vítr, cvrčci)
+        self._reserved_channel_ids = {0, 7}
 
         self.cached_sfx = {}
         self.cached_ambient = None
@@ -283,6 +285,112 @@ class AudioManager:
 
         print("[Audio] Všetky zvuky boli kompletne zastavené a resetované.")
 
+
+    def _find_free_sfx_channel(self):
+        """Najde volný kanál mimo vyhrazené kanály (0 = sequence, 7 = ambient)."""
+        for idx in range(self._num_channels):
+            if idx in self._reserved_channel_ids:
+                continue
+            ch = pygame.mixer.Channel(idx)
+            if not ch.get_busy():
+                return ch
+        return None
+
+    def resolve_audio_path(self, file_ref: str, extra_search_dirs=None) -> str | None:
+        """
+        Přeloží cestu ke zvukovému souboru. Hledá v pořadí:
+          1. absolutní cesta (pokud je zadána),
+          2. extra_search_dirs (např. stories/<id>/audio/ a stories/<id>/),
+          3. globální self.audio_folder (src/audio/).
+        Pokud cesta ukazuje na složku, vybere náhodný audio soubor uvnitř.
+        Vrací None, pokud soubor neexistuje (nikdy neshodí aplikaci).
+        """
+        if not file_ref:
+            return None
+
+        candidates = []
+        if os.path.isabs(file_ref):
+            candidates.append(file_ref)
+        else:
+            if extra_search_dirs:
+                for base in extra_search_dirs:
+                    candidates.append(os.path.join(str(base), file_ref))
+            candidates.append(os.path.join(str(self.audio_folder), file_ref))
+
+        for candidate in candidates:
+            if os.path.isfile(candidate):
+                return candidate
+
+            if os.path.isdir(candidate):
+                matches = []
+                for root, _, files in os.walk(candidate):
+                    for f in files:
+                        if f.lower().endswith((".wav", ".mp3", ".ogg")):
+                            matches.append(os.path.join(root, f))
+                if matches:
+                    return random.choice(matches)
+
+        return None
+
+    def load_sound_file(self, file_ref: str, extra_search_dirs=None):
+        """Načte a zacachuje Sound objekt podle cesty. Chybějící soubor jen zaloguje."""
+        filepath = self.resolve_audio_path(file_ref, extra_search_dirs=extra_search_dirs)
+        if not filepath:
+            searched = [str(d) for d in (extra_search_dirs or [])] + [str(self.audio_folder)]
+            print(
+                f"[Audio] VAROVÁNÍ: Zvukový soubor nenalezen: '{file_ref}' "
+                f"(hledáno v {searched})"
+            )
+            return None
+
+        if filepath not in self.cached_sfx:
+            try:
+                self.cached_sfx[filepath] = pygame.mixer.Sound(filepath)
+            except Exception as e:
+                print(f"[Audio] CHYBA při načítání zvuku '{filepath}': {e}")
+                return None
+
+        return self.cached_sfx[filepath]
+
+    def play_channel_sound(
+        self,
+        file_ref: str,
+        *,
+        volume: float = 1.0,
+        loops: int = 0,
+        fade_in_ms: int = 0,
+        extra_search_dirs=None,
+    ):
+        """
+        Spustí zvukový soubor na volném kanálu (pro scénářový engine).
+        Vrací pygame.mixer.Channel nebo None, pokud soubor chybí / nejsou kanály.
+        """
+        sound = self.load_sound_file(file_ref, extra_search_dirs=extra_search_dirs)
+        if not sound:
+            return None
+
+        channel = self._find_free_sfx_channel()
+        if channel is None:
+            print(f"[Audio] VAROVÁNÍ: Nejsou volné zvukové kanály pro '{file_ref}'!")
+            return None
+
+        effective_vol = max(0.0, min(1.0, float(volume)))
+        channel.set_volume(effective_vol)
+        channel.play(sound, loops=loops, fade_ms=max(0, int(fade_in_ms)))
+        return channel
+
+    def fade_out_channel(self, channel, fade_out_ms: int = 2000):
+        """Plynule ztlumí (nebo okamžitě zastaví při fade_out_ms <= 0) daný kanál."""
+        if channel is None:
+            return
+        try:
+            if channel.get_busy():
+                if fade_out_ms > 0:
+                    channel.fadeout(int(fade_out_ms))
+                else:
+                    channel.stop()
+        except Exception as e:
+            print(f"[Audio] VAROVÁNÍ při ukončování kanálu: {e}")
 
     def stop_tracked_sfx(self, tag, fade_ms=500, specific_channel=None, delay_ms=0):
         """

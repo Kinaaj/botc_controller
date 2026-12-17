@@ -115,3 +115,6 @@ class Bulb:
     
     async def start_flow(self, flow):
         await self._run(self.bulb.start_flow, flow)
+
+    async def stop_flow(self):
+        await self._run(self.bulb.stop_flow)
