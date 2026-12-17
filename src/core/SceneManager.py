@@ -120,25 +120,37 @@ class SceneManager:
     async def _scene_night(self, ctx: SceneContext):
         self.state.default_bulb_state.state_type = BulbStateType.RGB
 
-        fade_off_seconds = 2
-        fade_up_seconds = 2
+        bells_lead_seconds = 1.0
+        fade_off_seconds = 5.0
+        dark_hold_seconds = 1.5
+        fade_up_seconds = 4.5
+        night_audio_task = None
         try:
-            await self.lights.fade_off(seconds=fade_off_seconds)
-            await ctx.sleep(fade_off_seconds + 0.3)  # nechat žárovky opravdu úplně zhasnout do tmy
-            r, g, b = self.state.evil_color
-            await self.lights.fade_up_to_rgb(r, g, b, seconds=fade_up_seconds)
-            # 1. Pustíme ambient a random zvuk hned na začátku (tyto funkce neblokují běh programu)
+            # 1. Okamžitě začnou zvonit zvony + najede noční ambient (a případný náhodný efekt)
             if random.random() < 0.10:
                 print("[Scene] Pouštím náhodný noční efekt...")
                 self.audio.play_sfx(SFX.Night.Effects)
             self.audio.play_permanent_ambient(category_class=SFX.Night.Ambient, volume=self.state.volume)
+            night_audio_task = asyncio.create_task(
+                self.audio.start_night_sequence(intro_sfx_list=[SFX.Night.Bells], bgm_class=BGM.Night)
+            )
 
-            # 2. Nyní pustíme zvony. Program se zde zastaví a počká, než dohraje intro,
-            #    ale ambient a random efekty už mezitím vesele hrají na pozadí!
-            await self.audio.start_night_sequence(intro_sfx_list=[SFX.Night.Bells], bgm_class=BGM.Night)
+            # 2. Za zvuku zvonů lampy pomalu zhasnou úplně do tmy
+            await ctx.sleep(bells_lead_seconds)
+            await self.lights.fade_off(seconds=fade_off_seconds)
+            await ctx.sleep(fade_off_seconds + dark_hold_seconds)
+
+            # 3. Teprve ze tmy se pomalu rozsvítí do zlé barvy
+            r, g, b = self.state.evil_color
+            await self.lights.fade_up_to_rgb(r, g, b, seconds=fade_up_seconds)
+
+            await night_audio_task
             await ctx.wait_forever()  # Night stays active until another scene interrupts it
-            
+
         finally:
+            if night_audio_task is not None and not night_audio_task.done():
+                night_audio_task.cancel()
+                await asyncio.gather(night_audio_task, return_exceptions=True)
             self.audio.stop_permanent_ambient()
             self.audio.stop_night_sequence()
 
@@ -311,3 +323,7 @@ class SceneManager:
     def trigger_effect_scream_man(self):
         # Zde už to máš správně
         self.audio.play_sfx(SFX.Other.Scream_Man)
+
+    def trigger_effect_floor_creak(self):
+        """Jednorázový zvuk chůze / vrzání po dřevěné podlaze."""
+        self.audio.play_sfx(SFX.Other.Floor_Creak)

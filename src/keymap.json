@@ -50,8 +50,8 @@
             "trigger_effect_jail"
         ],
         "kp5": [
-            "Man",
-            "trigger_effect_scream_man"
+            "Podlaha (vrzání)",
+            "trigger_effect_floor_creak"
         ],
         "kp6": [
             "Scénář: Rubínová Hráz",

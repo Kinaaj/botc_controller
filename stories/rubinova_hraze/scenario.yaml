@@ -31,7 +31,7 @@ steps:
         file: "tekouci_voda.wav"
         loop: true
         fade_in: 2.0
-        volume: 0.7
+        volume: 0.35
 
   - name: "3. Světla brány"
     audio:
@@ -81,7 +81,7 @@ steps:
     audio:
       - id: water
         action: keep_playing
-        volume: 0.35
+        volume: 0.12
         fade_in: 1.5
       - id: gate
         file: "otevreni_brany.wav"
@@ -89,14 +89,13 @@ steps:
         file: "kone_vuz.wav"
         loop: true
         delay: 1.5
-        fade_in: 1.0
-        volume: 0.6
+        fade_in: 1.5
       - id: city
         file: "zivot_mesto.wav"
         loop: true
         delay: 1.5
         fade_in: 2.5
-        volume: 0.7
+        volume: 0.95
     lights:
       - effect: "temperature"
         bulbs: "all"
@@ -119,14 +118,14 @@ steps:
         loop: true
         delay: 1.0
         fade_in: 1.5
-        volume: 0.85
+        volume: 1.0
 
   - name: "8. Rozhovor s hospodským Borinem"
     keep_lights: true
     audio:
       - id: tavern
         action: keep_playing
-        volume: 0.2
+        volume: 0.6
         fade_in: 1.5
 
   - name: "9. Placení mincemi"

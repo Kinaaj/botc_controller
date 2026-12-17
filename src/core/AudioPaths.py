@@ -4,6 +4,7 @@ class SFX:
         class Drawing: pass
         class Scream_Woman: pass
         class Scream_Man: pass
+        class Floor_Creak: pass
     class Day:
         class Crowd: pass
         class Gilotina: pass

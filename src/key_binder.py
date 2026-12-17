@@ -18,7 +18,7 @@ SCENE_ACTIONS = [
     ("Měním barvu zla", "trigger_set_evil_color"),
     ("STOP zvuku", "trigger_stop_audio"),
     ("Jail", "trigger_effect_jail"),
-    ("Man", "trigger_effect_scream_man"),
+    ("Podlaha (vrzání)", "trigger_effect_floor_creak"),
     ("Clocks", "trigger_effect_clocks"),
     ("Demon", "trigger_effect_demon")
 ]
