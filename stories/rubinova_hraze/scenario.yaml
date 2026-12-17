@@ -74,7 +74,7 @@ steps:
     audio:
       - id: water
         action: keep_playing
-        volume: 0.12
+        volume: 0.4
         fade_in: 1.5
       - id: gate
         file: "otevreni_brany.wav"
@@ -88,7 +88,7 @@ steps:
         loop: true
         delay: 1.5
         fade_in: 2.5
-        volume: 0.95
+        volume: 0.7
     lights:
       - effect: "temperature"
         bulbs: "all"
@@ -110,7 +110,7 @@ steps:
         file: "krcma.wav"
         loop: true
         delay: 1.0
-        fade_in: 1.5
+        fade_in: 2
         volume: 1.0
 
   - name: "8. Rozhovor s hospodským Borinem"
